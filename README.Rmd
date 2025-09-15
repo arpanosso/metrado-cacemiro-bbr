@@ -14,6 +14,85 @@ knitr::opts_chunk$set(
 )
 ```
 
-## Análise de variância seguida da comparação de médias pelo test t-student
+## Análise de variância seguida da comparação de médias (Mortalidade) pelo test t-student (Tubo Germinativo)
 
+## Anova - Mortalidade
 
+### Preparo de dados
+```{r}
+library(tidyverse)
+mortalidade <- readxl::read_excel("data-raw/Experimento Principal.xlsx") |> 
+  janitor::clean_names()
+glimpse(mortalidade)
+```
+
+```{r}
+mc <- matrix(
+  c(5, -1,-1,-1,-1,-1,
+    0, 4, -1, -1, -1,-1,
+    0 ,0, 1, 1, -1, -1,
+    0, 0, 1, -1, 0, 0,
+    0, 0, 0, 0, 1, -1),
+  ncol = 5
+)
+horas <- c(0,6)
+for(i in seq_along(horas)){
+  bd_aux <- mortalidade |> 
+    filter(tempo == horas[i]) 
+  trat <- bd_aux |> pull(tratamento)  |>  as_factor()
+  y <- bd_aux |> pull(mort_final)
+  
+  print(paste0("----------------- ANOVA (hora ",horas[i], ")  ---------------"))
+  ExpDes.pt::dic(trat,y)
+  
+  print(paste0("----------------- ANOVA [contraste] (hora ",horas[i], ")  ---------------"))
+  contrasts(trat) <- mc
+  #Definição do novo modelo para o desdobramento dos graus de liberdade
+  modelo_contrastes<-aov(y~trat)
+
+#Desdobramento dos graus de Liberdade
+  print(summary(modelo_contrastes, 
+        split= list(trat= 
+                      list("Controle vs Demais"= 1, 
+                           "Bb vs Demais"= 2, 
+                           "RD vs EP"= 3, 
+                           "RD vs RDBb"= 4,
+                           "EP vs EPBb" = 5 ))))
+  
+  }
+```
+
+## Teste de Médias - tubo germinativo
+
+### Preparo de dados
+```{r}
+tubo_germinativo <- readxl::read_excel("data-raw/Tubo germinativo - 6 horas.xlsx") |> 
+  janitor::clean_names()
+glimpse(tubo_germinativo)
+tubo_germinativo |> distinct(tratamento)
+
+print("--------------- Bb vs RDBb ----------------")
+df_aux <- tubo_germinativo |> 
+  filter(tratamento != "EPBb")
+trat <- df_aux |> pull(tratamento) |>  as_factor()
+y <- df_aux |> pull(comprimento) 
+print(var.test(y~trat))
+print(t.test(y~trat,var.equal=TRUE))
+
+print("--------------- Bb vs EPBb ----------------")
+df_aux <- tubo_germinativo |> 
+  filter(tratamento != "RDBb")
+trat <- df_aux |> pull(tratamento) |>  as_factor()
+y <- df_aux |> pull(comprimento) 
+print(var.test(y~trat))
+print(t.test(y~trat,var.equal=FALSE))
+
+print("--------------- RDBb vs EPBb ----------------")
+df_aux <- tubo_germinativo |> 
+  filter(tratamento != "Bb")
+trat <- df_aux |> pull(tratamento) |>  as_factor()
+y <- df_aux |> pull(comprimento) 
+print(var.test(y~trat))
+print(t.test(y~trat,var.equal=TRUE))
+
+```
